@@ -101,7 +101,7 @@ and dropping a matching photo into `assets/team-headshots/`. Cards are square
 
 ## 5. Sponsors — "SPONSORS" section
 
-Four `[ SPONSOR LOGO ]` slots. Replace each `<div class="slot">…</div>` with:
+Two sponsor logo slots (FRCtees, BinaryTree). To add another sponsor, add a new slot:
 
 ```html
 <div class="slot"><img src="assets/sponsors/acme.png" alt="Acme Robotics"></div>
