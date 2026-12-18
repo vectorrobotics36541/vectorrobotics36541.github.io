@@ -13,7 +13,7 @@
 
 A public website for **Vector Robotics, FIRST Tech Challenge team 36541** (Lathrop, CA).
 Its audience is prospective student members, mentors, and — most importantly — **sponsors**,
-so it doubles as a pitch surface with sponsorship tiers and contact routes.
+so it doubles as a pitch surface with sponsor slots and contact routes.
 
 It is a **static site: plain HTML/CSS/JS, no build step, no dependencies, no framework**,
 designed so GitHub Pages can serve it exactly as it sits on disk. The distinguishing feature is
@@ -358,8 +358,6 @@ imageless. Ideally a 1200×630 `assets/og.png`. Procedure in `CONTENT.md` §6.
   the spec sheet under the label "Season" — confirm that label is right. UNVERIFIED.
 - What is the GitHub repo name / target Pages URL? Needed for `og:image`, and to confirm path
   behaviour (all paths are already relative, so a project-path URL will work).
-- Are the three sponsorship tier perk lists accurate to what the team actually offers? They were
-  written as plausible defaults, and `CONTENT.md` flags them for review before sending to sponsors.
 
 ---
 
