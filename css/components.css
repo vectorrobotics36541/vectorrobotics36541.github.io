@@ -176,22 +176,9 @@ body.has-custom-cursor [data-cursor]{ cursor:none; }
    nav wider than the viewport on small phones and pushed the menu
    button off-screen */
 .brand{ display:flex; align-items:center; gap:12px; min-width:0; }
-.brand-mark{ width:30px; height:30px; object-fit:contain; flex-shrink:0; }
-.brand-name{
-  font-family:var(--display);
-  font-weight:700; font-size:.95rem;
-  letter-spacing:.05em; line-height:1;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-@media (max-width:420px){
-  .brand-id{ display:none; }
-}
-.brand-id{
-  font-family:var(--mono); font-size:.62rem;
-  color:var(--lime); letter-spacing:.12em;
-  padding-left:12px; border-left:1px solid var(--line-2); line-height:1;
+.brand-lockup{ height:46px; width:auto; max-width:100%; object-fit:contain; display:block; }
+@media (max-width:520px){
+  .brand-lockup{ height:36px; }
 }
 .nav-end{ display:flex; align-items:center; gap:14px; }
 .nav-links{ display:flex; gap:32px; }
