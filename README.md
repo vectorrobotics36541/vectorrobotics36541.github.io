@@ -22,7 +22,10 @@ js/
     m4.js             4x4 matrix math
     geometry.js       the robot, generated as line segments
     scene.js          the persistent 3D scene
-assets/logo.png       team logo (was base64 in the old page)
+assets/logo-mark.png  team mark, transparent (nav + preloader)
+assets/logo-lockup.png  full VECTOR ROBOTICS / FTC 36541 lockup, transparent
+assets/icon.png       512px favicon / touch icon
+assets/og.png         1200x630 link-preview card
 CONTENT.md            what still needs filling in
 .nojekyll             stops GitHub Pages running files through Jekyll
 ```
