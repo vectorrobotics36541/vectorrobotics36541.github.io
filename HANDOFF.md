@@ -13,7 +13,7 @@
 
 A public website for **Vector Robotics, FIRST Tech Challenge team 36541** (Lathrop, CA).
 Its audience is prospective student members, mentors, and — most importantly — **sponsors**,
-so it doubles as a pitch surface with sponsorship tiers and contact routes.
+so it doubles as a pitch surface with sponsor slots and contact routes.
 
 It is a **static site: plain HTML/CSS/JS, no build step, no dependencies, no framework**,
 designed so GitHub Pages can serve it exactly as it sits on disk. The distinguishing feature is
@@ -87,7 +87,7 @@ like i am right now"* — multiple files are fine, but it must stay statically s
   `.git` directory. Nothing is committed or pushed, and there is **no undo history** — the working
   directory is the only copy of this work.
 - **Not deployed.** No GitHub remote and no Pages configuration observed.
-- `og:image` is the relative path `assets/logo.png`; most platforms require an absolute URL, so
+- `og:image` is the relative path `assets/og.png`; most platforms require an absolute URL, so
   link previews will likely show no image (procedure in `CONTENT.md` §6).
 
 ### Memory-vs-repo discrepancies found while verifying
@@ -133,7 +133,7 @@ DOM-side scroll effects.
 | `js/reveal.js` | Scroll reveals, per-line headline reveal, counters, timeline nodes | `threshold: 0` here is deliberate — see §8 |
 | `js/scroll.js` | Progress bar, sticky nav, rail, hero parallax, **timeline spine fill** | Single scroll listener for the whole page |
 | `js/ui.js` | Preloader, subteam tablist, mobile menu, stage hint, year | Preloader has a hard 1.6s backstop so it can never trap a visitor |
-| `assets/logo.png` | Team logo, 551×507 RGBA | Extracted from base64 in the old page; **the palette derives from it** |
+| `assets/logo-mark.png`, `logo-lockup.png`, `icon.png`, `og.png` | Team logo set (mark / lockup transparent PNGs, 512px icon, 1200×630 OG card) | Replaced the original logo in Dec 2026; lime `#B5FE2B` on `#111317` |
 | `.nojekyll` | Stops GitHub Pages running the site through Jekyll | Empty file; must stay |
 | `.claude/launch.json` | Local preview server config (port 8123) | Tooling only; safe to delete |
 
@@ -181,7 +181,7 @@ silently renders nothing. See §8 for the limits of this technique.
 
 ## 6. Decisions & rationale
 
-**Palette is sampled from the logo, not chosen.** `assets/logo.png` was decoded and its dominant
+**Palette is sampled from the logo, not chosen.** the original logo was decoded and its dominant
 colours counted: `#B5FE2B` lime (26k px), `#091E42` navy (54k px), `#1D4374` steel, `#64B51B`
 deep lime. The site's tokens derive from those, which is why lime leads. Rejected: inventing a
 palette, and keeping the old site's `#4fb3e8` blueprint blue as primary.
@@ -358,8 +358,6 @@ imageless. Ideally a 1200×630 `assets/og.png`. Procedure in `CONTENT.md` §6.
   the spec sheet under the label "Season" — confirm that label is right. UNVERIFIED.
 - What is the GitHub repo name / target Pages URL? Needed for `og:image`, and to confirm path
   behaviour (all paths are already relative, so a project-path URL will work).
-- Are the three sponsorship tier perk lists accurate to what the team actually offers? They were
-  written as plausible defaults, and `CONTENT.md` flags them for review before sending to sponsors.
 
 ---
 

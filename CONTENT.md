@@ -101,7 +101,7 @@ and dropping a matching photo into `assets/team-headshots/`. Cards are square
 
 ## 5. Sponsors — "SPONSORS" section
 
-BinaryTree is in; two `[ SPONSOR LOGO ]` slots are open. Replace each `<div class="slot">…</div>` with:
+One sponsor logo slot (BinaryTree). To add another sponsor, add a new slot:
 
 ```html
 <div class="slot"><img src="assets/sponsors/acme.png" alt="Acme Robotics"></div>
