@@ -7,9 +7,11 @@
    apart into an exploded view through the robot chapter, then
    reassembles and recedes. Subsystems light up on demand.
 
-   Two passes, both GL_LINES, depth test off:
-     1. the ambient vector field (additive)
-     2. the robot (premultiplied alpha, depth-faded)
+   Two passes:
+     1. the ambient vector field (additive lines, no depth)
+     2. the robot: a depth-only pass, then shaded faces, then edges.
+        Laying depth down first is what lets the whole machine fade
+        as one object instead of showing its insides when it ghosts.
    ============================================================ */
 
 import { getContext, createProgram, createBuffer, bindAttrib, resizeToDisplay, hexToRgb } from './gl.js';
@@ -113,11 +115,11 @@ void main(){
 /* ------------------------------------------------------------ robot */
 const ROBOT_VS = `
 precision highp float;
-attribute vec3  aPos, aCol, aOrig;
+attribute vec3  aPos, aNrm, aCol, aDrift;
 attribute float aOrd, aPart;
 
-uniform mat4  uMVP;
-uniform float uBuild, uExplode, uHighlight, uCamDist, uGhost, uHlMix;
+uniform mat4  uMVP, uView;
+uniform float uBuild, uExplode, uHighlight, uCamDist, uGhost, uHlMix, uLit;
 uniform vec3  uFlash;
 
 varying vec3  vCol;
@@ -127,36 +129,47 @@ void main(){
   float edge = uBuild - aOrd;
   if(edge < 0.0){ gl_Position = vec4(2.0,2.0,2.0,1.0); vCol = aCol; vAlpha = 0.0; return; }
 
-  vec3 p = aPos;
-
-  // parts drift outward from the assembly centre; the ground plane stays put
-  if(aPart > 0.5){
-    vec3 dir = aOrig - vec3(0.0, 4.5, 0.0);
-    float l = length(dir);
-    dir = l > 0.001 ? dir / l : vec3(0.0, 1.0, 0.0);
-    p += dir * uExplode * 4.6;
-  }
-
-  vec4 clip = uMVP * vec4(p, 1.0);
+  // each part carries its own exploded offset; the ground plane has none
+  vec4 clip = uMVP * vec4(aPos + aDrift * uExplode, 1.0);
   gl_Position = clip;
 
   float depth = clamp((clip.w - uCamDist * 0.45) / (uCamDist * 1.25), 0.0, 1.0);
   float fog   = mix(1.0, 0.22, depth);
   float flash = smoothstep(0.10, 0.0, edge);
 
+  // Faces are lit from the camera's side so the shading stays readable at
+  // every angle the robot turns through. Plates are thin and seen from both
+  // sides, so a normal pointing away is flipped rather than left dark.
+  float lit = 1.0;
+  if(uLit > 0.5){
+    vec3 n = normalize((uView * vec4(aNrm, 0.0)).xyz);
+    if(n.z < 0.0) n = -n;
+    float key  = max(dot(n, normalize(vec3(-0.45, 0.75, 0.55))), 0.0);
+    float fill = max(dot(n, normalize(vec3(0.8, 0.1, 0.5))), 0.0);
+    lit = 0.30 + 0.78 * key + 0.24 * fill;
+  }
+
   // Subsystem spotlight. uHlMix scopes it to the team chapter — applied
   // globally it would dim the whole machine everywhere else on the page.
   float sel = 1.0;
-  vec3  col = aCol;
+  vec3  col = aCol * lit;
   if(uHighlight >= 0.0 && uHlMix > 0.001){
     float on = step(abs(aPart - uHighlight), 0.5);
     sel = mix(1.0, mix(0.14, 1.0, on), uHlMix);
-    col = mix(col, uFlash, on * 0.7 * uHlMix);
+    col = mix(col, uFlash * mix(1.0, lit * 0.55, uLit), on * 0.7 * uHlMix);
   }
   if(aPart < 0.5) sel *= 0.42;               // ground plane always recedes
 
-  vCol   = mix(col, uFlash, flash);
-  vAlpha = fog * sel * uGhost * (0.78 + 0.22 * flash) * smoothstep(0.0, 0.02, edge);
+  col = mix(col, uFlash, flash * mix(1.0, 0.35, uLit));
+  if(uLit > 0.5){
+    // faces dim by darkening: letting them go see-through would show
+    // the parts that the depth pass has already hidden
+    vCol   = col * fog * sel;
+    vAlpha = uGhost;
+  }else{
+    vCol   = col;
+    vAlpha = fog * sel * uGhost * (0.78 + 0.22 * flash) * smoothstep(0.0, 0.02, edge);
+  }
 }
 `;
 
@@ -176,13 +189,12 @@ function smoothstep(e0, e1, x){
 }
 
 const FOV = 42 * Math.PI / 180;
-const CENTRE_Y = 4.5;      // assembly centre; must match the vec3 in ROBOT_VS
-const EXPLODE_DIST = 4.6;  // must match the explode distance in ROBOT_VS
+const CENTRE_Y = 3.4;      // height the robot turns about, in scene units
 
 export function initScene(canvas, opts = {}){
   const { reduceMotion = false, calloutHost = null } = opts;
 
-  const gl = getContext(canvas, { antialias: true, depth: false });
+  const gl = getContext(canvas, { antialias: true, depth: true });
   if(!gl) return null;
 
   let fieldProg, robotProg;
@@ -218,11 +230,20 @@ export function initScene(canvas, opts = {}){
 
   /* ---------------- robot ---------------- */
   const geo = buildRobot();
-  const posBuf  = createBuffer(gl, geo.pos);
-  const colBuf  = createBuffer(gl, geo.col);
-  const ordBuf  = createBuffer(gl, geo.ord);
-  const partBuf = createBuffer(gl, geo.part);
-  const origBuf = createBuffer(gl, geo.orig);
+  const faceBuf = createBuffer(gl, geo.faces);
+  const lineBuf = createBuffer(gl, geo.lines);
+  const faceVerts = geo.faces.length / geo.stride, lineVerts = geo.lines.length / geo.stride;
+
+  function drawRobot(mode, buf, count, a){
+    const stride = geo.stride * 4;
+    bindAttrib(gl, buf, a.aPos,   3, stride, 0);
+    bindAttrib(gl, buf, a.aNrm,   3, stride, 12);
+    bindAttrib(gl, buf, a.aCol,   3, stride, 24);
+    bindAttrib(gl, buf, a.aOrd,   1, stride, 36);
+    bindAttrib(gl, buf, a.aPart,  1, stride, 40);
+    bindAttrib(gl, buf, a.aDrift, 3, stride, 44);
+    gl.drawArrays(mode, 0, count);
+  }
 
   const callouts = calloutHost ? geo.anchors.map(a => {
     const el = document.createElement('div');
@@ -233,7 +254,7 @@ export function initScene(canvas, opts = {}){
   }) : [];
 
   /* ---------------- matrices & colour ---------------- */
-  const proj = new Float32Array(16), mv = new Float32Array(16);
+  const proj = new Float32Array(16), robotProj = new Float32Array(16), mv = new Float32Array(16);
   const tA = new Float32Array(16), tB = new Float32Array(16), mvp = new Float32Array(16);
   const clip = [0,0,0,0];
   const cyan = hexToRgb('#5cc8ff'), lime = hexToRgb('#c6ff3d');
@@ -289,14 +310,20 @@ export function initScene(canvas, opts = {}){
     const intoTeam  = smoothstep(0.0, 0.5, teamP);
     const intoTail  = smoothstep(0.0, 0.45, tailP);
 
-    // Hero: the robot hangs back as a presence so the wordmark owns the
-    // frame. The robot chapter is where it comes forward and opens up.
-    tgt.camDist = lerp(lerp(58, 30, intoRobot), 62, Math.max(outRobot * 0.6, intoTail));
+    // Hero: the robot sits in the open corner right of the wordmark. The
+    // robot chapter is where it comes forward and opens up. Tall screens
+    // see less width at the same distance, so the camera backs off to keep
+    // the assembly in frame, and the robot drops behind the text there.
+    const aspect = window.innerWidth / window.innerHeight;
+    const wide = smoothstep(0.8, 1.35, aspect);
+    const heroDist = 42 * Math.max(1, 0.8 / aspect);
+    const openDist = 31 * Math.max(1, 1.12 / aspect);
+    tgt.camDist = lerp(lerp(heroDist, openDist, intoRobot), 62, Math.max(outRobot * 0.6, intoTail));
     tgt.explode = intoRobot * (1 - outRobot);
-    tgt.offX    = lerp(lerp(5.2, 1.6, intoRobot), 0, intoTeam);
-    tgt.offY    = lerp(1.2, 0.9, intoRobot);
+    tgt.offX    = lerp(lerp(lerp(4, 9 * Math.min(aspect, 2), wide), lerp(0, 3.2, wide), intoRobot), 0, intoTeam);
+    tgt.offY    = lerp(lerp(1.2, 5.2, wide), lerp(-2.4, 0.7, wide), intoRobot);
     tgt.pitch   = lerp(0.34, 0.42, intoRobot) + pitchUser;
-    tgt.ghost   = lerp(lerp(0.5, 1, intoRobot), 0.3, intoTail);
+    tgt.ghost   = lerp(lerp(lerp(0.45, 0.85, wide), 1, intoRobot), 0.3, intoTail);
     tgt.field   = lerp(1, 0.10, smoothstep(0.55, 1.0, heroP));
     tgt.callouts= intoRobot * (1 - outRobot);
     // the spotlight only exists while the team chapter holds the frame
@@ -346,6 +373,8 @@ export function initScene(canvas, opts = {}){
   /* ---------------- GL state ---------------- */
   gl.disable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
+  gl.depthFunc(gl.LEQUAL);
+  gl.polygonOffset(1, 1);      // faces sit just behind their own edges
   gl.clearColor(0, 0, 0, 0);
 
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0 });
@@ -395,7 +424,9 @@ export function initScene(canvas, opts = {}){
     resizeToDisplay(gl, canvas, 1.75);
     const aspect = canvas.width / canvas.height || 1;
     perspective(FOV, aspect, 0.1, 400, proj);
-    gl.clear(gl.COLOR_BUFFER_BIT);
+    // a tighter range for the robot, so close-set plates don't flicker
+    perspective(FOV, aspect, 6, 120, robotProj);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
     /* ---- pass 1: field (additive) ---- */
     if(cur.field > 0.01){
@@ -428,10 +459,11 @@ export function initScene(canvas, opts = {}){
     multiply(rotationY(yaw, tA), translation(0, -CENTRE_Y, 0, tB), mv);
     multiply(rotationX(cur.pitch, tA), mv, tB);
     multiply(translation(cur.offX, cur.offY, -cur.camDist, tA), tB, mv);
-    multiply(proj, mv, mvp);
+    multiply(robotProj, mv, mvp);
 
     const { uniforms: ru, attribs: ra } = robotProg;
     gl.uniformMatrix4fv(ru.uMVP, false, mvp);
+    gl.uniformMatrix4fv(ru.uView, false, mv);
     gl.uniform1f(ru.uBuild, build);
     gl.uniform1f(ru.uExplode, cur.explode);
     gl.uniform1f(ru.uHighlight, highlight);
@@ -439,42 +471,67 @@ export function initScene(canvas, opts = {}){
     gl.uniform1f(ru.uCamDist, cur.camDist);
     gl.uniform1f(ru.uGhost, cur.ghost);
     gl.uniform3fv(ru.uFlash, lime);
-    bindAttrib(gl, posBuf,  ra.aPos, 3);
-    bindAttrib(gl, colBuf,  ra.aCol, 3);
-    bindAttrib(gl, ordBuf,  ra.aOrd, 1);
-    bindAttrib(gl, partBuf, ra.aPart, 1);
-    bindAttrib(gl, origBuf, ra.aOrig, 3);
-    gl.drawArrays(gl.LINES, 0, geo.count);
+
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.uniform1f(ru.uLit, 1);
+    gl.colorMask(false, false, false, false);
+    drawRobot(gl.TRIANGLES, faceBuf, faceVerts, ra);
+    gl.colorMask(true, true, true, true);
+    gl.depthMask(false);
+    drawRobot(gl.TRIANGLES, faceBuf, faceVerts, ra);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.uniform1f(ru.uLit, 0);
+    drawRobot(gl.LINES, lineBuf, lineVerts, ra);
+    gl.depthMask(true);
+    gl.disable(gl.DEPTH_TEST);
 
     /* ---- callouts follow their 3D anchors ---- */
     if(callouts.length){
       const show = cur.callouts > 0.55 && build > 0.97;
       const W = window.innerWidth, H = window.innerHeight;
+      const placed = [];
       for(const c of callouts){
         if(!show){ c.el.classList.remove('is-on'); continue; }
-        // ride along with the part: same direction (from the part's origin)
-        // and distance as the explode in ROBOT_VS, or the label drifts off
-        // the thing it names
-        const o = c.orig || c.pos;
-        const dir = [o[0], o[1] - CENTRE_Y, o[2]];
-        const l = Math.hypot(...dir) || 1;
-        const p = [
-          c.pos[0] + dir[0] / l * cur.explode * EXPLODE_DIST,
-          c.pos[1] + dir[1] / l * cur.explode * EXPLODE_DIST,
-          c.pos[2] + dir[2] / l * cur.explode * EXPLODE_DIST
-        ];
-        transformPoint(mvp, p, clip);
+        // ride along with the part, by the same offset ROBOT_VS applies
+        const project = (s) => transformPoint(mvp, s.pos.map((v, i) => v + s.drift[i] * cur.explode), clip);
+        if(c.spots){
+          // hold on to the current one until another is clearly nearer, so
+          // the label doesn't flicker between two at the same distance
+          let best = Infinity;
+          const held = c.at;
+          for(const s of c.spots){
+            const d = project(s)[3] - (s === held ? 1.2 : 0);
+            if(d < best){ best = d; c.at = s; }
+          }
+        }
+        project(c.at || c);
         if(clip[3] <= 0.01){ c.el.classList.remove('is-on'); continue; }
         const px = ((clip[0] / clip[3]) * 0.5 + 0.5) * W;
         const py = (1 - ((clip[1] / clip[3]) * 0.5 + 0.5)) * H;
-        c.el.style.transform = `translate(-50%,-50%) translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+        // the dot lands on the anchor and the text runs off to its right,
+        // unless that would leave the screen
+        if(!c.w){ c.w = c.el.offsetWidth; c.h = c.el.offsetHeight; }
+        const flip = px + c.w > W - 8;
+        c.el.style.flexDirection = flip ? 'row-reverse' : 'row';
+        const left = flip ? px - c.w + 4 : px - 4;
+        // two labels on top of each other are worse than one missing
+        const half = c.h / 2 + 2;
+        if(placed.some(r => left < r[1] && left + c.w > r[0] && Math.abs(py - r[2]) < half + r[3])){
+          c.el.classList.remove('is-on'); continue;
+        }
+        placed.push([left, left + c.w, py, half]);
+        c.el.style.transform = `translate(0,-50%) translate(${left.toFixed(1)}px, ${py.toFixed(1)}px)`;
         c.el.classList.add('is-on');
       }
     }
   }
 
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(raf); });
-  window.addEventListener('resize', bindSections);
+  window.addEventListener('resize', () => {
+    bindSections();
+    for(const c of callouts) c.w = 0;       // label sizes change with the breakpoint
+  });
   raf = requestAnimationFrame(frame);
 
   return {

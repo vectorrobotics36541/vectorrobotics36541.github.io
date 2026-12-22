@@ -26,7 +26,7 @@ Team number (36541, counts up on load) and location (Lathrop, CA) are already re
 
 | What | Current |
 |---|---|
-| Robot version | `V2` (caption under the 3D stage) |
+| Robot version | `V3` (caption under the 3D stage) |
 | Drivetrain | `Mecanum [confirm]` — I assumed mecanum because the 3D model draws mecanum wheels. If you run something else, tell me and I'll rebuild the wheel geometry. |
 | Chassis material | `[add material]` |
 | Language | `[Java / Kotlin / Blocks]` |
@@ -38,25 +38,31 @@ Control system is set to **REV Control Hub** and status to **In active iteration
 ### Changing the 3D robot itself
 
 The model is generated in code, not loaded from a file:
-`js/webgl/geometry.js` → `buildRobot()`. It currently follows the reference
-CAD we're building from (FTC 19564's public V4 robot on Onshape) — main shapes
-only. Every dimension is in **millimetres in that CAD's frame** (X front→back,
-Y across, Z up), converted by the `P(x, y, z)` helper, so you can read numbers
-straight off Onshape's measure tool. Useful knobs:
+`js/webgl/geometry.js` → `buildRobot()`. It is measured from our own V3 CAD
+(Onshape, "Robot Beta 1") — main shapes only, no fasteners or bolt holes.
+Every dimension is in **millimetres in that CAD's frame** (X across, left to
+right; Y front→back; Z up), converted by the `P(x, y, z)` helper, so you can
+read numbers straight off Onshape's measure tool. Useful knobs:
 
-- Side plate shape — `SIDE_PLATE` (X/Z outline points)
-- Turret cheek plate shape — `TURRET_PLATE`; turret positions — `TURRETS`
-- Wheels — the four `mecanum(...)` calls (centre, radius, side)
-- Intake / transfer rollers — the `compliant(...)` loops
+- Flat plates (side plates with 36541, turret cheeks, deck) — outlines and
+  cut-outs in `js/webgl/plates.js`
+- Wheels — the four `drivePod(...)` calls (centre, side, roller direction)
+- Surgical tubing — `tubingWheel(...)`; the two rows it sits on are in the
+  transfer section of `buildRobot()`
+- Limelight 3A — `limelight(...)`, on the plate on top of the turret
+- Motors — the `yellowJacket(...)` calls
 - Labels — the `anchors` array at the bottom; each is a 3D point plus text
 
-When our own robot is designed, swap these numbers for its CAD.
+Two things are on the site but not in the CAD: the Limelight and the
+surgical tubing. The Limelight uses goBILDA's published dimensions, and its
+hole pattern matches the plate. The tubing length is an estimate.
 
-Each `W.group(PART.X, origin)` call tags everything after it as one part.
-That tag drives two things: which direction the piece flies when the
-assembly explodes, and which subteam tab lights it up. The tab→part
-mapping is the `data-part` attribute on each `[role="tab"]` in
-`index.html`, matching the `PART` enum at the top of `geometry.js`.
+Each `M.group(PART.X, drift, order)` call tags everything after it as one
+part. `drift` is how far that piece moves when the assembly explodes, and
+`PART` decides which subteam tab lights it up. A label's `drift` has to match
+its part's, or it floats off. The tab→part mapping is the `data-part`
+attribute on each `[role="tab"]` in `index.html`, matching the `PART` enum at
+the top of `geometry.js`.
 
 Camera framing per chapter lives in `updateTargets()` in
 `js/webgl/scene.js` — `camDist`, `explode`, `offX/offY`, `ghost`.

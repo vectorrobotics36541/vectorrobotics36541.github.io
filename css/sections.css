@@ -186,11 +186,11 @@
 
 .specs{
   display:grid;
-  grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
   gap:0 clamp(18px,2.4vw,40px);
   border-top:1px solid var(--line);
   padding-top:20px;
-  max-width:min(720px, 92vw);
+  max-width:min(840px, 92vw);
   margin-left:auto;
 }
 .spec{
@@ -233,10 +233,21 @@
   font-size:.75rem;
 }
 
+/* eight specs as two rows of four, so the sheet stays clear of the robot */
+@media (min-width:1000px){
+  .specs{ grid-template-columns:repeat(4, 1fr); }
+}
 @media (max-width:900px){
   .robot-bay{ min-height:150vh; }
   .robot-head{ max-width:none; }
   .specs{ margin-left:0; }
+}
+/* phones: tighten the sheet to leave the robot a clear band above it */
+@media (max-width:600px){
+  .specs{ padding-top:6px; gap:0 18px; grid-template-columns:repeat(2, 1fr); }
+  .spec{ padding-block:7px; gap:2px; }
+  .spec .v{ font-size:.84rem; }
+  .robot-sticky .stage-meta{ letter-spacing:.06em; gap:10px; flex-wrap:nowrap; margin-top:12px !important; }
 }
 
 /* ============================================================

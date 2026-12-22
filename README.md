@@ -22,7 +22,8 @@ js/
   webgl/
     gl.js             WebGL helpers (context, shaders, buffers)
     m4.js             4x4 matrix math
-    geometry.js       the robot, generated as line segments
+    geometry.js       the robot, built in code as solid faces plus edges
+    plates.js         plate outlines measured from the V3 CAD
     scene.js          the persistent 3D scene
 assets/logo-mark.png  team mark, transparent (nav + preloader)
 assets/logo-lockup.png  full VECTOR ROBOTICS / FTC 36541 lockup, transparent
@@ -63,7 +64,7 @@ a single fixed canvas sits behind everything and scroll drives it:
 
 | Chapter | What the scene does |
 |---|---|
-| Hero | Robot hangs back; the vector field is the main visual |
+| Hero | Robot sits to the right of the wordmark, behind the text on phones |
 | Robot | Camera closes in, the assembly pulls apart, callouts attach |
 | Team | Reassembled; the selected subteam's parts light up |
 | Later | Recedes and dims out of the content's way |

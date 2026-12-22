@@ -451,6 +451,12 @@ body.is-menu-open{ overflow:hidden; }
   -webkit-backdrop-filter:blur(6px);
 }
 .callout .txt b{ color:var(--lime); font-weight:500; }
+/* phones have room to name the parts but not to describe them;
+   the spec sheet right below carries the detail */
+@media (max-width:600px){
+  .callout .txt{ font-size:.5rem; padding:3px 6px; }
+  .callout .txt b{ display:none; }
+}
 
 /* ============================================================
    REVEALS
