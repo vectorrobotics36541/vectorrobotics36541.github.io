@@ -7,7 +7,7 @@ every one by scrolling the site.
 To find them all in the code:
 
 ```bash
-grep -n "todo" index.html outreach.html
+grep -n "todo" index.html
 ```
 
 ---
@@ -124,16 +124,14 @@ Put logo files in `assets/sponsors/`. Slots are 16:9; light-on-dark logos
 
 ---
 
-## 7. Outreach page — `outreach.html`
+## 7. Outreach — "OUTREACH" section
 
 The workshop details come from the Winter Workshop Series flyer. For a new
 series, update `.facts` (grades, time, cost, registration) and the three
 `.session` cards. Each card's `data-ends` is when that session finishes;
 `js/sessions.js` marks it "Done" after that. No location is listed.
 
-Page-only styles are in `css/outreach.css`. The two-motor demo is
-`js/drive.js`. The nav and footer are copied from `index.html`, so a link
-added to one needs adding to the other.
+The two-motor demo is `js/drive.js`.
 
 ---
 

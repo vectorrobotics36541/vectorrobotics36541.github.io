@@ -1,5 +1,5 @@
 /* ============================================================
-   drive.js — the two-motor demo on outreach.html.
+   drive.js — the two-motor demo in the Outreach section.
 
    Differential drive on a 144in field: each slider is a motor
    power, the dashed line is where two seconds of that would take

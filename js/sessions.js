@@ -1,6 +1,6 @@
 /* ============================================================
    sessions.js — marks workshop sessions as done once they end,
-   so outreach.html stays accurate without an edit.
+   so the Outreach section stays accurate without an edit.
    ============================================================ */
 
 const now = Date.now();
