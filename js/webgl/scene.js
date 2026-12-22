@@ -260,7 +260,7 @@ export function initScene(canvas, opts = {}){
       hero:  document.querySelector('.hero'),
       robot: document.querySelector('#robot'),
       team:  document.querySelector('#team'),
-      tail:  document.querySelector('#journey')
+      tail:  document.querySelector('#journey, [data-scene-tail]')
     };
   }
   bindSections();

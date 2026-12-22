@@ -263,6 +263,11 @@ body.has-custom-cursor [data-cursor]{ cursor:none; }
   .nav-end .nav-cta{ display:none; }
 }
 @media (min-width:901px){ .nav-menu{ display:none; } }
+/* six links leave little room here: tighten them before the team name truncates */
+@media (min-width:901px) and (max-width:1100px){
+  .nav-links{ gap:18px; }
+  .brand-id{ display:none; }
+}
 
 body.is-menu-open{ overflow:hidden; }
 
@@ -298,6 +303,16 @@ body.is-menu-open{ overflow:hidden; }
 
 .btn-arrow{ transition:transform .35s var(--ease); }
 .btn:hover .btn-arrow{ transform:translateX(6px); }
+.text-link{
+  display:inline-flex; align-items:center; gap:10px;
+  font-family:var(--mono); font-size:.72rem;
+  letter-spacing:.1em; text-transform:uppercase;
+  color:var(--lime);
+  padding-block:6px;
+}
+.text-link .btn-arrow{ font-style:normal; }
+.text-link:hover .btn-arrow{ transform:translateX(6px); }
+.team-body .text-link{ margin-top:20px; }
 .btn-block{ width:100%; }
 .btn-sm{ padding:11px 18px; font-size:.68rem; }
 

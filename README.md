@@ -6,17 +6,20 @@ dependencies** — push it and GitHub Pages serves it as-is.
 ## Structure
 
 ```
-index.html            the whole page
+index.html            the main page
+outreach.html         workshops and outreach
 css/
   base.css            tokens, reset, type scale, layout grid
   components.css      cursor, nav, buttons, reveals, callouts
   sections.css        per-chapter layout
+  outreach.css        outreach.html only
 js/
   main.js             entry point (ES module)
   cursor.js           custom cursor + magnetic buttons
   reveal.js           scroll reveals, line reveal, counters
   scroll.js           progress bar, sticky nav, section rail, timeline spine
   ui.js               preloader, subteam tabs, mobile menu
+  drive.js            two-motor demo on outreach.html
   webgl/
     gl.js             WebGL helpers (context, shaders, buffers)
     m4.js             4x4 matrix math
