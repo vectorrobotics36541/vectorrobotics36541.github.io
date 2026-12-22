@@ -110,9 +110,6 @@ BinaryTree is in; two `[ SPONSOR LOGO ]` slots are open. Replace each `<div clas
 Put logo files in `assets/sponsors/`. Slots are 16:9; light-on-dark logos
 (white or transparent PNG/SVG) will look best.
 
-The three sponsorship tiers are written and ready — check the perks match what
-you actually offer before sending this to anyone.
-
 ---
 
 ## 6. Join — "JOIN" section
