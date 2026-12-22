@@ -78,7 +78,7 @@ spine fills automatically as you scroll, however many you add.
 
 ## 4. Members — "MEMBERS" section
 
-Nine headshots from `assets/team-headshots/` are in, one card each — Vyom
+Seven headshots from `assets/team-headshots/` are in, one card each — Vyom
 first, the rest alphabetical by first name. Each card's role is still a
 placeholder:
 

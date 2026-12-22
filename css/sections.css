@@ -376,13 +376,13 @@
    ============================================================ */
 .members{
   display:grid;
-  grid-template-columns:repeat(auto-fill, minmax(160px,1fr));
+  grid-template-columns:repeat(auto-fit, minmax(160px,1fr));
   gap:1px;
-  background:var(--line);
-  border:1px solid var(--line);
 }
+/* each card draws its own hairline, so a short last row leaves no grey box */
 .member{
   background:var(--void);
+  box-shadow:0 0 0 1px var(--line);
   padding:clamp(16px,1.6vw,22px);
   display:flex; flex-direction:column; gap:16px;
   transition:background .4s var(--ease);
