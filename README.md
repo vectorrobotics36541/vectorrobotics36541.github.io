@@ -20,6 +20,7 @@ js/
   scroll.js           progress bar, sticky nav, section rail, timeline spine
   ui.js               preloader, subteam tabs, mobile menu
   drive.js            two-motor demo on outreach.html
+  sessions.js         marks finished workshops as done
   webgl/
     gl.js             WebGL helpers (context, shaders, buffers)
     m4.js             4x4 matrix math

@@ -33,6 +33,12 @@
 }
 .hero-badge b{ color:var(--lime); font-weight:600; }
 .hero-badge .sep{ width:1px; height:11px; background:var(--line-2); }
+/* flyers send people to the home page, so the workshops are one tap away */
+.hero-top{ display:flex; flex-wrap:wrap; gap:10px; }
+.hero-news{ color:var(--lime); border-color:var(--lime-soft); }
+.hero-news .btn-arrow{ font-style:normal; }
+.hero-news:hover{ border-color:var(--lime); }
+.hero-news:hover .btn-arrow{ transform:translateX(5px); }
 
 /* the wordmark: solid over outlined, bleeding to the edges */
 .hero-title{ margin-block:clamp(14px,2.4vh,30px); }

@@ -129,9 +129,10 @@ you actually offer before sending this to anyone.
 
 ## 7. Outreach page — `outreach.html`
 
-| What | Current | Where |
-|---|---|---|
-| When, where, who it's for, sign-up | four `[bracketed]` values | "WORKSHOPS" → `.facts` |
+The workshop details come from the Winter Workshop Series flyer. For a new
+series, update `.facts` (grades, time, cost, registration) and the three
+`.session` cards. Each card's `data-ends` is when that session finishes;
+`js/sessions.js` marks it "Done" after that. No location is listed.
 
 Page-only styles are in `css/outreach.css`. The two-motor demo is
 `js/drive.js`. The nav and footer are copied from `index.html`, so a link
