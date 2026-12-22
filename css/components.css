@@ -219,7 +219,9 @@ body.has-custom-cursor [data-cursor]{ cursor:none; }
 
 .nav-menu{
   position:fixed; inset:0; z-index:590;
-  display:flex; flex-direction:column; justify-content:center; gap:32px;
+  /* safe: when the list is taller than the window it starts at the top
+     and scrolls, instead of pushing the first links out of reach */
+  display:flex; flex-direction:column; justify-content:safe center; gap:clamp(16px,3vh,32px);
   padding:calc(var(--nav-h) + 28px) var(--gutter) 40px;
   background:rgba(0,0,0,.97);
   backdrop-filter:blur(22px);
@@ -231,10 +233,11 @@ body.has-custom-cursor [data-cursor]{ cursor:none; }
 .nav-menu.is-open{ transform:translateY(0); }
 .menu-list a{
   display:flex; align-items:baseline; gap:16px;
-  padding:14px 0;
+  padding:clamp(8px,1.6vh,14px) 0;
   border-bottom:1px solid var(--line);
   font-family:var(--display);
-  font-size:clamp(1.6rem, 8vw, 2.6rem);
+  line-height:1.2;
+  font-size:clamp(1.4rem, min(8vw, 5.2vh), 2.6rem);
   font-weight:700;
   letter-spacing:-.035em;
   text-transform:uppercase;
@@ -250,6 +253,10 @@ body.has-custom-cursor [data-cursor]{ cursor:none; }
   .nav-end .nav-cta{ display:none; }
 }
 @media (min-width:901px){ .nav-menu{ display:none; } }
+/* six links leave little room here: tighten them before the logo shrinks */
+@media (min-width:901px) and (max-width:1100px){
+  .nav-links{ gap:18px; }
+}
 
 body.is-menu-open{ overflow:hidden; }
 
@@ -285,6 +292,16 @@ body.is-menu-open{ overflow:hidden; }
 
 .btn-arrow{ transition:transform .35s var(--ease); }
 .btn:hover .btn-arrow{ transform:translateX(6px); }
+.text-link{
+  display:inline-flex; align-items:center; gap:10px;
+  font-family:var(--mono); font-size:.72rem;
+  letter-spacing:.1em; text-transform:uppercase;
+  color:var(--lime);
+  padding-block:6px;
+}
+.text-link .btn-arrow{ font-style:normal; }
+.text-link:hover .btn-arrow{ transform:translateX(6px); }
+.team-body .text-link{ margin-top:20px; }
 .btn-block{ width:100%; }
 .btn-sm{ padding:11px 18px; font-size:.68rem; }
 

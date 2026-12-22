@@ -18,7 +18,7 @@ grep -n "todo" index.html
 |---|---|---|
 | Season | `[SEASON]` | `.hero-stats` → third `.hstat` |
 
-Team number (36541) and subteam count (4) are already real and count up on load.
+Team number (36541, counts up on load) and location (Lathrop, CA) are already real.
 
 ---
 
@@ -26,7 +26,7 @@ Team number (36541) and subteam count (4) are already real and count up on load.
 
 | What | Current |
 |---|---|
-| Revision number | `REV [##]` (top-right of the 3D stage) |
+| Robot version | `V2` (caption under the 3D stage) |
 | Drivetrain | `Mecanum [confirm]` — I assumed mecanum because the 3D model draws mecanum wheels. If you run something else, tell me and I'll rebuild the wheel geometry. |
 | Chassis material | `[add material]` |
 | Language | `[Java / Kotlin / Blocks]` |
@@ -78,7 +78,7 @@ spine fills automatically as you scroll, however many you add.
 
 ## 4. Members — "MEMBERS" section
 
-Nine headshots from `assets/team-headshots/` are in, one card each — Vyom
+Seven headshots from `assets/team-headshots/` are in, one card each — Vyom
 first, the rest alphabetical by first name. Each card's role is still a
 placeholder:
 
@@ -101,7 +101,7 @@ and dropping a matching photo into `assets/team-headshots/`. Cards are square
 
 ## 5. Sponsors — "SPONSORS" section
 
-Two sponsor logo slots (FRCtees, BinaryTree). To add another sponsor, add a new slot:
+One sponsor logo slot (BinaryTree). To add another sponsor, add a new slot:
 
 ```html
 <div class="slot"><img src="assets/sponsors/acme.png" alt="Acme Robotics"></div>
@@ -124,7 +124,18 @@ Put logo files in `assets/sponsors/`. Slots are 16:9; light-on-dark logos
 
 ---
 
-## 7. Social preview image (optional)
+## 7. Outreach — "OUTREACH" section
+
+The workshop details come from the Winter Workshop Series flyer. For a new
+series, update `.facts` (grades, time, cost, registration) and the three
+`.session` cards. Each card's `data-ends` is when that session finishes;
+`js/sessions.js` marks it "Done" after that. No location is listed.
+
+The two-motor demo is `js/drive.js`.
+
+---
+
+## 8. Social preview image (optional)
 
 `og:image` currently points at the logo. For a proper link preview, make a
 1200×630 image, save it as `assets/og.png`, and set an absolute URL:
