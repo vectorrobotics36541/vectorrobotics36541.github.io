@@ -585,6 +585,9 @@
 /* out of flow, so a tall logo can't stretch the slot past 16:9 */
 .slot:has(img){ position:relative; }
 .slot img{ position:absolute; inset:14px; width:calc(100% - 28px); height:calc(100% - 28px); object-fit:contain; }
+/* for logos with dark lettering, which would vanish on the black page */
+.slot-light, .slot-light:hover{ background:#fff; }
+.slot-light img{ inset:14px 28px; width:calc(100% - 56px); }
 
 /* ============================================================
    JOIN
