@@ -12,11 +12,16 @@
      2. the robot: a depth-only pass, then shaded faces, then edges.
         Laying depth down first is what lets the whole machine fade
         as one object instead of showing its insides when it ghosts.
+
+   The robot's geometry is a file (see geometry.js), so it arrives a
+   moment after the field does and assembles itself when it lands.
    ============================================================ */
 
 import { getContext, createProgram, createBuffer, bindAttrib, resizeToDisplay, hexToRgb } from './gl.js';
 import { perspective, multiply, translation, rotationX, rotationY, transformPoint } from './m4.js';
-import { buildRobot } from './geometry.js';
+import { loadRobot, UNIT, BASE_Y } from './geometry.js';
+
+const ROBOT_URL = new URL('../../assets/robot-v3.bin', import.meta.url);
 
 /* ------------------------------------------------------------ field */
 const FIELD_VS = `
@@ -113,71 +118,106 @@ void main(){
 `;
 
 /* ------------------------------------------------------------ robot */
+/* GROUPS and LOOKS are filled in with the sizes of the tables in geometry.js */
 const ROBOT_VS = `
 precision highp float;
-attribute vec3  aPos, aNrm, aCol, aDrift;
-attribute float aOrd, aPart;
+attribute vec3  aPos, aNrm;
+attribute float aGroup, aLook, aOpen;
 
 uniform mat4  uMVP, uView;
-uniform float uBuild, uExplode, uHighlight, uCamDist, uGhost, uHlMix, uLit;
+uniform vec4  uDrift[GROUPS];   // xyz drift, w order it appears in
+uniform float uOwner[GROUPS];   // which subteam part it belongs to
+uniform vec4  uFace[LOOKS];     // rgb, shine
+uniform vec4  uEdge[LOOKS];     // rgb, strength
+uniform vec2  uPlace;           // stored step size, height of the stored origin
+uniform float uBuild, uExplode, uHighlight, uCamDist, uGhost, uHlMix, uLines, uLineFade;
 uniform vec3  uFlash;
 
-varying vec3  vCol;
-varying float vAlpha;
+varying vec4 vCol;              // rgb, shine for faces or alpha for edges
+varying vec3 vNrm, vEye;
+varying vec3 vMix;              // openness, depth fade, spotlight tint
 
 void main(){
-  float edge = uBuild - aOrd;
-  if(edge < 0.0){ gl_Position = vec4(2.0,2.0,2.0,1.0); vCol = aCol; vAlpha = 0.0; return; }
+  int g = int(aGroup + 0.5), k = int(aLook + 0.5);
+  vec4 drift = uDrift[g];
+  float edge = uBuild - drift.w;
+  vNrm = vec3(0.0); vEye = vec3(0.0); vMix = vec3(0.0); vCol = vec4(0.0);
+  if(edge < 0.0){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
 
-  // each part carries its own exploded offset; the ground plane has none
-  vec4 clip = uMVP * vec4(aPos + aDrift * uExplode, 1.0);
+  // Each part carries its own exploded offset, and settles in from a little
+  // way along it as the machine builds itself. The ground plane has none.
+  float settle = 1.0 - smoothstep(0.0, 0.16, edge);
+  vec4 p = vec4(aPos * uPlace.x + vec3(0.0, uPlace.y, 0.0) + drift.xyz * (uExplode + settle * 0.5), 1.0);
+  vec4 clip = uMVP * p;
   gl_Position = clip;
 
-  float depth = clamp((clip.w - uCamDist * 0.45) / (uCamDist * 1.25), 0.0, 1.0);
-  float fog   = mix(1.0, 0.22, depth);
-  float flash = smoothstep(0.10, 0.0, edge);
-
-  // Faces are lit from the camera's side so the shading stays readable at
-  // every angle the robot turns through. Plates are thin and seen from both
-  // sides, so a normal pointing away is flipped rather than left dark.
-  float lit = 1.0;
-  if(uLit > 0.5){
-    vec3 n = normalize((uView * vec4(aNrm, 0.0)).xyz);
-    if(n.z < 0.0) n = -n;
-    float key  = max(dot(n, normalize(vec3(-0.45, 0.75, 0.55))), 0.0);
-    float fill = max(dot(n, normalize(vec3(0.8, 0.1, 0.5))), 0.0);
-    lit = 0.30 + 0.78 * key + 0.24 * fill;
-  }
+  // only the back of the machine falls away, and not by much
+  float depth = clamp((clip.w - uCamDist * 0.86) / (uCamDist * 0.42), 0.0, 1.0);
+  float fade  = mix(1.0, 0.55, depth);
 
   // Subsystem spotlight. uHlMix scopes it to the team chapter — applied
   // globally it would dim the whole machine everywhere else on the page.
-  float sel = 1.0;
-  vec3  col = aCol * lit;
+  float tint = 0.0;
   if(uHighlight >= 0.0 && uHlMix > 0.001){
-    float on = step(abs(aPart - uHighlight), 0.5);
-    sel = mix(1.0, mix(0.14, 1.0, on), uHlMix);
-    col = mix(col, uFlash * mix(1.0, lit * 0.55, uLit), on * 0.7 * uHlMix);
+    float on = step(abs(uOwner[g] - uHighlight), 0.5);
+    fade *= mix(1.0, mix(0.16, 1.0, on), uHlMix);
+    tint = on * uHlMix;
   }
-  if(aPart < 0.5) sel *= 0.42;               // ground plane always recedes
 
-  col = mix(col, uFlash, flash * mix(1.0, 0.35, uLit));
-  if(uLit > 0.5){
-    // faces dim by darkening: letting them go see-through would show
-    // the parts that the depth pass has already hidden
-    vCol   = col * fog * sel;
-    vAlpha = uGhost;
-  }else{
-    vCol   = col;
-    vAlpha = fog * sel * uGhost * (0.78 + 0.22 * flash) * smoothstep(0.0, 0.02, edge);
+  if(uLines > 0.5){
+    vec4 e = uEdge[k];
+    float a = e.a * uLineFade * fade * uGhost * smoothstep(0.0, 0.06, edge);
+    if(uOwner[g] < 0.5) a *= 0.5;            // ground plane always recedes
+    vCol = vec4(mix(e.rgb, uFlash, max(tint * 0.75, settle)), min(1.0, a * (1.0 + 0.5 * tint)));
+    return;
   }
+  vCol = uFace[k];
+  vNrm = (uView * vec4(aNrm, 0.0)).xyz;
+  vEye = -(uView * p).xyz;
+  // with the parts spread apart, light reaches what used to be buried
+  vMix = vec3(mix(aOpen, 1.0, uExplode * 0.45), fade, max(tint * 0.30, settle * 0.35));
 }
 `;
 
 const ROBOT_FS = `
-precision mediump float;
-varying vec3  vCol;
-varying float vAlpha;
-void main(){ gl_FragColor = vec4(vCol * vAlpha, vAlpha); }
+precision highp float;
+uniform float uLines, uGhost;
+uniform vec3  uFlash;
+varying vec4 vCol;
+varying vec3 vNrm, vEye;
+varying vec3 vMix;
+
+void main(){
+  if(uLines > 0.5){ gl_FragColor = vec4(vCol.rgb * vCol.a, vCol.a); return; }
+
+  // The lights belong to the camera, not the robot, so it reads clearly at
+  // every angle it turns through. A few thin parts are open on one side;
+  // there the normal is turned to face us rather than left dark.
+  vec3 n = normalize(vNrm), v = normalize(vEye);
+  float nv = dot(n, v);
+  if(nv < 0.0){ n = -n; nv = -nv; }
+
+  vec3 keyDir = normalize(vec3(-0.42, 0.78, 0.62));
+  float open = vMix.x;
+  float key  = max(dot(n, keyDir), 0.0);
+  float side = max(dot(n, normalize(vec3(0.85, 0.12, 0.45))), 0.0);
+  float sky  = 0.5 + 0.5 * n.y;
+
+  vec3 light = mix(vec3(0.10, 0.13, 0.19), vec3(0.46, 0.52, 0.62), sky) * open
+             + vec3(1.34, 1.30, 1.24) * key * mix(0.55, 1.0, open)
+             + vec3(0.20, 0.34, 0.48) * side * open;
+
+  float shine = vCol.a;
+  vec3  albedo = vCol.rgb * vCol.rgb;        // rough sRGB to linear and back
+  float spec = pow(max(dot(n, normalize(keyDir + v)), 0.0), mix(10.0, 60.0, shine)) * shine * open;
+  float rim  = pow(1.0 - nv, 3.0) * open;    // keeps black parts off a black page
+
+  vec3 c = albedo * light
+         + vec3(0.55, 0.62, 0.70) * spec * 0.55
+         + vec3(0.06, 0.17, 0.26) * rim
+         + uFlash * uFlash * vMix.z * (0.18 + 0.55 * key * open);
+  gl_FragColor = vec4(sqrt(c) * vMix.y * uGhost, uGhost);
+}
 `;
 
 /* ------------------------------------------------------------ helpers */
@@ -197,10 +237,9 @@ export function initScene(canvas, opts = {}){
   const gl = getContext(canvas, { antialias: true, depth: true });
   if(!gl) return null;
 
-  let fieldProg, robotProg;
+  let fieldProg;
   try{
     fieldProg = createProgram(gl, FIELD_VS, FIELD_FS);
-    robotProg = createProgram(gl, ROBOT_VS, ROBOT_FS);
   }catch(err){
     console.warn('[scene] shader failed:', err.message);
     return null;
@@ -229,29 +268,62 @@ export function initScene(canvas, opts = {}){
   const metaBuf = createBuffer(gl, metas);
 
   /* ---------------- robot ---------------- */
-  const geo = buildRobot();
-  const faceBuf = createBuffer(gl, geo.faces);
-  const lineBuf = createBuffer(gl, geo.lines);
-  const faceVerts = geo.faces.length / geo.stride, lineVerts = geo.lines.length / geo.stride;
+  // null until the model has arrived; the page is complete without it
+  let robot = null, callouts = [];
+  const ready = loadRobot(ROBOT_URL).then(geo => {
+    if(!gl.getExtension('OES_element_index_uint')) throw new Error('32-bit indices unsupported');
+    const sized = (src) => src.replace(/GROUPS/g, geo.groups).replace(/LOOKS/g, geo.looks);
+    const { program, attribs, uniforms } = createProgram(gl, sized(ROBOT_VS), sized(ROBOT_FS));
 
-  function drawRobot(mode, buf, count, a){
-    const stride = geo.stride * 4;
-    bindAttrib(gl, buf, a.aPos,   3, stride, 0);
-    bindAttrib(gl, buf, a.aNrm,   3, stride, 12);
-    bindAttrib(gl, buf, a.aCol,   3, stride, 24);
-    bindAttrib(gl, buf, a.aOrd,   1, stride, 36);
-    bindAttrib(gl, buf, a.aPart,  1, stride, 40);
-    bindAttrib(gl, buf, a.aDrift, 3, stride, 44);
-    gl.drawArrays(mode, 0, count);
+    gl.useProgram(program);
+    gl.uniform4fv(uniforms.uDrift, geo.tables.drift);
+    gl.uniform1fv(uniforms.uOwner, geo.tables.owner);
+    gl.uniform4fv(uniforms.uFace, geo.tables.face);
+    gl.uniform4fv(uniforms.uEdge, geo.tables.edge);
+    gl.uniform2f(uniforms.uPlace, UNIT, BASE_Y);
+
+    const indices = (data) => {
+      const id = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, id);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      return { id, count: data.length };
+    };
+    robot = {
+      program, attribs, uniforms, stride: geo.stride,
+      verts: createBuffer(gl, geo.vertices),
+      faces: indices(geo.faces), lines: indices(geo.lines)
+    };
+    if(calloutHost) callouts = geo.anchors.map(a => {
+      const el = document.createElement('div');
+      el.className = 'callout';
+      el.innerHTML = `<span class="pip"></span><span class="txt">${a.label} <b>${a.value}</b></span>`;
+      calloutHost.appendChild(el);
+      return { ...a, el };
+    });
+    buildTarget = 1;
+  });
+  ready.catch(err => {
+    console.warn('[scene] robot unavailable:', err.message);
+    document.documentElement.classList.add('no-robot');
+  });
+
+  function bindRobot(){
+    const { attribs: a, stride, verts } = robot;
+    const point = (loc, size, type, norm, offset) => {
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, type, norm, stride, offset);
+    };
+    gl.bindBuffer(gl.ARRAY_BUFFER, verts);
+    point(a.aPos,   3, gl.SHORT,         false, 0);
+    point(a.aGroup, 1, gl.UNSIGNED_BYTE, false, 6);
+    point(a.aLook,  1, gl.UNSIGNED_BYTE, false, 7);
+    point(a.aNrm,   3, gl.BYTE,          true,  8);
+    point(a.aOpen,  1, gl.UNSIGNED_BYTE, true,  11);
   }
-
-  const callouts = calloutHost ? geo.anchors.map(a => {
-    const el = document.createElement('div');
-    el.className = 'callout';
-    el.innerHTML = `<span class="pip"></span><span class="txt">${a.label} <b>${a.value}</b></span>`;
-    calloutHost.appendChild(el);
-    return { ...a, el };
-  }) : [];
+  function drawRobot(mode, { id, count }){
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, id);
+    gl.drawElements(mode, count, gl.UNSIGNED_INT, 0);
+  }
 
   /* ---------------- matrices & colour ---------------- */
   const proj = new Float32Array(16), robotProj = new Float32Array(16), mv = new Float32Array(16);
@@ -379,7 +451,6 @@ export function initScene(canvas, opts = {}){
 
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0 });
   io.observe(canvas);
-  buildTarget = 1;
 
   /* ---------------- frame ---------------- */
   function frame(now){
@@ -453,15 +524,16 @@ export function initScene(canvas, opts = {}){
     }
 
     /* ---- pass 2: robot (premultiplied alpha) ---- */
+    if(!robot) return;
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.useProgram(robotProg.program);
+    gl.useProgram(robot.program);
 
     multiply(rotationY(yaw, tA), translation(0, -CENTRE_Y, 0, tB), mv);
     multiply(rotationX(cur.pitch, tA), mv, tB);
     multiply(translation(cur.offX, cur.offY, -cur.camDist, tA), tB, mv);
     multiply(robotProj, mv, mvp);
 
-    const { uniforms: ru, attribs: ra } = robotProg;
+    const { uniforms: ru } = robot;
     gl.uniformMatrix4fv(ru.uMVP, false, mvp);
     gl.uniformMatrix4fv(ru.uView, false, mv);
     gl.uniform1f(ru.uBuild, build);
@@ -470,19 +542,22 @@ export function initScene(canvas, opts = {}){
     gl.uniform1f(ru.uHlMix, cur.hl);
     gl.uniform1f(ru.uCamDist, cur.camDist);
     gl.uniform1f(ru.uGhost, cur.ghost);
+    // further off, the same edges crowd together, so they are drawn fainter
+    gl.uniform1f(ru.uLineFade, clamp01(1.5 - cur.camDist / 60));
     gl.uniform3fv(ru.uFlash, lime);
+    bindRobot();
 
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.POLYGON_OFFSET_FILL);
-    gl.uniform1f(ru.uLit, 1);
+    gl.uniform1f(ru.uLines, 0);
     gl.colorMask(false, false, false, false);
-    drawRobot(gl.TRIANGLES, faceBuf, faceVerts, ra);
+    drawRobot(gl.TRIANGLES, robot.faces);
     gl.colorMask(true, true, true, true);
     gl.depthMask(false);
-    drawRobot(gl.TRIANGLES, faceBuf, faceVerts, ra);
+    drawRobot(gl.TRIANGLES, robot.faces);
     gl.disable(gl.POLYGON_OFFSET_FILL);
-    gl.uniform1f(ru.uLit, 0);
-    drawRobot(gl.LINES, lineBuf, lineVerts, ra);
+    gl.uniform1f(ru.uLines, 1);
+    drawRobot(gl.LINES, robot.lines);
     gl.depthMask(true);
     gl.disable(gl.DEPTH_TEST);
 
@@ -495,17 +570,15 @@ export function initScene(canvas, opts = {}){
         if(!show){ c.el.classList.remove('is-on'); continue; }
         // ride along with the part, by the same offset ROBOT_VS applies
         const project = (s) => transformPoint(mvp, s.pos.map((v, i) => v + s.drift[i] * cur.explode), clip);
-        if(c.spots){
-          // hold on to the current one until another is clearly nearer, so
-          // the label doesn't flicker between two at the same distance
-          let best = Infinity;
-          const held = c.at;
-          for(const s of c.spots){
-            const d = project(s)[3] - (s === held ? 1.2 : 0);
-            if(d < best){ best = d; c.at = s; }
-          }
+        // hold on to the current spot until another is clearly nearer, so
+        // the label doesn't flicker between two at the same distance
+        let best = Infinity;
+        const held = c.at;
+        for(const s of c.spots){
+          const d = project(s)[3] - (s === held ? 1.2 : 0);
+          if(d < best){ best = d; c.at = s; }
         }
-        project(c.at || c);
+        project(c.at);
         if(clip[3] <= 0.01){ c.el.classList.remove('is-on'); continue; }
         const px = ((clip[0] / clip[3]) * 0.5 + 0.5) * W;
         const py = (1 - ((clip[1] / clip[3]) * 0.5 + 0.5)) * H;
