@@ -27,7 +27,9 @@ js/
     scene.js          the persistent 3D scene
 assets/logo-mark.png  team mark, transparent (nav + preloader)
 assets/logo-lockup.png  full VECTOR ROBOTICS / FTC 36541 lockup, transparent
-assets/icon.png       512px favicon / touch icon
+assets/favicon.svg    browser-tab icon, no background, adapts to light/dark
+assets/favicon-32.png fallback for browsers without SVG favicons
+assets/icon.png       512px phone home-screen icon (needs its background)
 assets/og.png         1200x630 link-preview card
 CONTENT.md            what still needs filling in
 .nojekyll             stops GitHub Pages running files through Jekyll
