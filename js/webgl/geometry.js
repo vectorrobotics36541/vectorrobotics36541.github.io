@@ -32,8 +32,8 @@ export const PART = {
    ours: matte carbon, steel and rubber, with the site's lime and cyan
    kept for the parts worth noticing. Strength 0 draws no edges. */
 const LOOK = {
-  carbon:   ['#39424f', .30, '#5cc8ff', .62],
-  print:    ['#465365', .18, '#5cc8ff', .34],
+  carbon:   ['#313945', .34, '#5cc8ff', .60],
+  print:    ['#434f60', .18, '#5cc8ff', .34],
   alu:      ['#93a3b8', .75, '#5cc8ff', .16],
   black:    ['#2c333e', .55, '#5cc8ff', .34],
   can:      ['#6d7a8c', .80, '#5cc8ff', .20],

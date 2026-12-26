@@ -146,7 +146,8 @@ void main(){
 
   // Each part carries its own exploded offset, and settles in from a little
   // way along it as the machine builds itself. The ground plane has none.
-  float settle = 1.0 - smoothstep(0.0, 0.16, edge);
+  // The last part appears at 0.90, so this has to be over within 0.10.
+  float settle = 1.0 - smoothstep(0.0, 0.10, edge);
   vec4 p = vec4(aPos * uPlace.x + vec3(0.0, uPlace.y, 0.0) + drift.xyz * (uExplode + settle * 0.5), 1.0);
   vec4 clip = uMVP * p;
   gl_Position = clip;
@@ -304,7 +305,7 @@ export function initScene(canvas, opts = {}){
   });
   ready.catch(err => {
     console.warn('[scene] robot unavailable:', err.message);
-    document.documentElement.classList.add('no-robot');
+    document.documentElement.classList.add('no-webgl');
   });
 
   function bindRobot(){
@@ -374,11 +375,12 @@ export function initScene(canvas, opts = {}){
     const tailP  = centreProgress(sections.tail);
 
     // hero: robot sits right of the headline, far back and calm
-    // robot chapter: camera closes in, assembly pulls apart
+    // robot chapter: camera closes in on the whole machine, then it pulls apart
     // team chapter: reassembled, one subsystem lit
     // beyond: recedes and dims out of the way of the content
-    const intoRobot = smoothstep(0.0, 0.55, robotP);
+    const intoRobot = smoothstep(0.0, 0.34, robotP);
     const outRobot  = smoothstep(0.55, 1.0, robotP);
+    const apart     = smoothstep(0.29, 0.50, robotP) * (1 - outRobot);
     const intoTeam  = smoothstep(0.0, 0.5, teamP);
     const intoTail  = smoothstep(0.0, 0.45, tailP);
 
@@ -389,15 +391,17 @@ export function initScene(canvas, opts = {}){
     const aspect = window.innerWidth / window.innerHeight;
     const wide = smoothstep(0.8, 1.35, aspect);
     const heroDist = 42 * Math.max(1, 0.8 / aspect);
-    const openDist = 31 * Math.max(1, 1.12 / aspect);
+    const openDist = 32 * Math.max(1, 1.2 / aspect);
     tgt.camDist = lerp(lerp(heroDist, openDist, intoRobot), 62, Math.max(outRobot * 0.6, intoTail));
-    tgt.explode = intoRobot * (1 - outRobot);
-    tgt.offX    = lerp(lerp(lerp(4, 9 * Math.min(aspect, 2), wide), lerp(0, 3.2, wide), intoRobot), 0, intoTeam);
-    tgt.offY    = lerp(lerp(1.2, 5.2, wide), lerp(-2.4, 0.7, wide), intoRobot);
+    tgt.explode = apart;
+    tgt.offX    = lerp(lerp(lerp(4, 9 * Math.min(aspect, 2), wide), lerp(0, 4.9, wide), intoRobot), 0, intoTeam);
+    tgt.offY    = lerp(lerp(1.2, 5.2, wide), lerp(-2.7, 0.7, wide), intoRobot);
     tgt.pitch   = lerp(0.34, 0.42, intoRobot) + pitchUser;
-    tgt.ghost   = lerp(lerp(lerp(0.45, 0.85, wide), 1, intoRobot), 0.3, intoTail);
+    // on tall screens the text scrolls past in front, so stay faint until it has
+    const solid = lerp(smoothstep(0.35, 0.46, robotP), intoRobot, wide);
+    tgt.ghost   = lerp(lerp(lerp(0.45, 0.85, wide), 1, solid), 0.3, intoTail);
     tgt.field   = lerp(1, 0.10, smoothstep(0.55, 1.0, heroP));
-    tgt.callouts= intoRobot * (1 - outRobot);
+    tgt.callouts= apart;
     // the spotlight only exists while the team chapter holds the frame
     tgt.hl      = intoTeam * (1 - smoothstep(0.72, 1.0, teamP));
   }

@@ -37,32 +37,34 @@ Control system is set to **REV Control Hub** and status to **In active iteration
 
 ### Changing the 3D robot itself
 
-The model is generated in code, not loaded from a file:
-`js/webgl/geometry.js` → `buildRobot()`. It is measured from our own V3 CAD
-(Onshape, "Robot Beta 1") — main shapes only, no fasteners or bolt holes.
-Every dimension is in **millimetres in that CAD's frame** (X across, left to
-right; Y front→back; Z up), converted by the `P(x, y, z)` helper, so you can
-read numbers straight off Onshape's measure tool. Useful knobs:
+The shapes are our real V3 CAD (Onshape, "Robot Beta 1"), exported, thinned
+down and packed into `assets/robot-v3.bin`. Parts nobody can see are left out.
+**If the CAD changes, that file has to be exported again** — shapes can't be
+edited by hand.
 
-- Flat plates (side plates with 36541, turret cheeks, deck) — outlines and
-  cut-outs in `js/webgl/plates.js`
-- Wheels — the four `drivePod(...)` calls (centre, side, roller direction)
-- Surgical tubing — `tubingWheel(...)`; the two rows it sits on are in the
-  transfer section of `buildRobot()`
-- Limelight 3A — `limelight(...)`, on the plate on top of the turret
-- Motors — the `yellowJacket(...)` calls
-- Labels — the `anchors` array at the bottom; each is a 3D point plus text
+Everything else is in `js/webgl/geometry.js`:
 
-Two things are on the site but not in the CAD: the Limelight and the
-surgical tubing. The Limelight uses goBILDA's published dimensions, and its
-hole pattern matches the plate. The tubing length is an estimate.
+- Colours and finishes — `LOOK`. These are ours, picked to suit the site; the
+  part colours in Onshape are ignored
+- How the robot comes apart — `GROUP`. Each line is a sub-assembly: which
+  subteam tab lights it up, how far it moves, and when it appears
+- Labels — the `anchors` list at the bottom; each is a point in the CAD's
+  millimetres, plus its text. Read points straight off Onshape's measure tool
+  (+X is the robot's **left**, Y runs front→back, Z is up)
 
-Each `M.group(PART.X, drift, order)` call tags everything after it as one
-part. `drift` is how far that piece moves when the assembly explodes, and
-`PART` decides which subteam tab lights it up. A label's `drift` has to match
-its part's, or it floats off. The tab→part mapping is the `data-part`
-attribute on each `[role="tab"]` in `index.html`, matching the `PART` enum at
-the top of `geometry.js`.
+The website differs from the CAD on purpose in a few places:
+
+- **Right outer plate** follows CNC order #20438 (5 mm thick, 36541 reads
+  correctly from outside). The one in the CAD is an older 2 mm version with
+  the number backwards
+- **Limelight 3A** is added on the turret plate, from the maker's CAD file
+- **Surgical tubing** is added on the transfer wheels; its length is an estimate
+- The two transfer shafts are centred on their wheels (they sit about 9 mm
+  high in the CAD), and loose parts — game balls, stray hardware, three intake
+  rollers below their shaft — are left out
+
+The tab→part mapping is the `data-part` attribute on each `[role="tab"]` in
+`index.html`, matching the `PART` list at the top of `geometry.js`.
 
 Camera framing per chapter lives in `updateTargets()` in
 `js/webgl/scene.js` — `camDist`, `explode`, `offX/offY`, `ghost`.
