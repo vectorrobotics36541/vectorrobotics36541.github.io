@@ -22,8 +22,7 @@ js/
   webgl/
     gl.js             WebGL helpers (context, shaders, buffers)
     m4.js             4x4 matrix math
-    geometry.js       the robot, built in code as solid faces plus edges
-    plates.js         plate outlines measured from the V3 CAD
+    geometry.js       loads the robot model; its finishes, grouping and labels
     scene.js          the persistent 3D scene
 assets/logo-mark.png  team mark, transparent (nav + preloader)
 assets/logo-lockup.png  full VECTOR ROBOTICS / FTC 36541 lockup, transparent
@@ -31,6 +30,7 @@ assets/favicon.svg    browser-tab icon, no background, adapts to light/dark
 assets/favicon-32.png fallback for browsers without SVG favicons
 assets/icon.png       512px phone home-screen icon (needs its background)
 assets/og.png         1200x630 link-preview card
+assets/robot-v3.bin   the robot's shapes from the V3 CAD, packed (1.1 MB)
 CONTENT.md            what still needs filling in
 .nojekyll             stops GitHub Pages running files through Jekyll
 ```
@@ -67,7 +67,7 @@ a single fixed canvas sits behind everything and scroll drives it:
 | Chapter | What the scene does |
 |---|---|
 | Hero | Robot sits to the right of the wordmark, behind the text on phones |
-| Robot | Camera closes in, the assembly pulls apart, callouts attach |
+| Robot | Camera closes in on the whole robot, it pulls apart, callouts attach |
 | Team | Reassembled; the selected subteam's parts light up |
 | Later | Recedes and dims out of the content's way |
 
@@ -84,8 +84,8 @@ dependency-free and nothing breaks if a CDN is unreachable.
 - Subteam selector is a real ARIA tablist with arrow-key navigation
 - The headline keeps its `aria-label`, so it reads as one phrase
 - Skip link, visible focus rings, semantic landmarks
-- **No WebGL** → 3D is skipped, the page renders fully, the robot
-  chapter shows an explanatory note
+- **No WebGL, or the robot model fails to load** → the page renders
+  fully and the robot chapter shows an explanatory note
 - **No JavaScript** → a `<noscript>` block drops the preloader, reveals
   all content, and un-sticks the robot chapter
 - **`js/main.js` fails to load** → an inline classic script clears the
