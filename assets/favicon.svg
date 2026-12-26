@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-13 0 640 640">
+  <!-- no background: the arrow goes dark on light browser themes so it stays visible -->
+  <style>
+    .arrow{ fill:#111317 }
+    @media (prefers-color-scheme:dark){ .arrow{ fill:#f3f1ed } }
+  </style>
+  <path class="arrow" d="M339 0L614 193H53.5L0 101H339Z"/>
+  <path fill="#b5fe2b" d="M82.5 243H225L311.5 392L397.5 243H540L311 640Z"/>
+</svg>
