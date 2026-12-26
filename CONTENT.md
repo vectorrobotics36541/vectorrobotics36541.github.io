@@ -107,14 +107,16 @@ and dropping a matching photo into `assets/team-headshots/`. Cards are square
 
 ## 5. Sponsors — "SPONSORS" section
 
-One sponsor logo slot (BinaryTree). To add another sponsor, add a new slot:
+Two sponsor logos (BinaryTree, CypothiX), each linking to the sponsor's site.
+To add another sponsor, add a new slot:
 
 ```html
-<div class="slot"><img src="assets/sponsors/acme.png" alt="Acme Robotics"></div>
+<a class="slot" href="https://acme.example/" target="_blank" rel="noopener"><img src="assets/sponsors/acme.png" alt="Acme Robotics"></a>
 ```
 
 Put logo files in `assets/sponsors/`. Slots are 16:9; light-on-dark logos
-(white or transparent PNG/SVG) will look best.
+(white or transparent PNG/SVG) will look best. If a logo has dark lettering,
+use `class="slot slot-light"` to put it on white.
 
 ---
 
